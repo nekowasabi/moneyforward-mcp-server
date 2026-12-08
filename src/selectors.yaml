@@ -6,8 +6,9 @@ auth:
   email_input: 'input[name="mfid_user[email]"]'
   password_input: 'input[name="mfid_user[password]"]'
   submit_button: '#submitto'
-  otp_input: 'input[name="mfid_user[code]"]'
-  otp_submit: 'input[type="submit"]'
+  # email_otp page as of 2026-12: input#email_otp + button#submitto; old shape kept as fallback
+  otp_input: 'input[name="email_otp"], input[name="mfid_user[code]"]'
+  otp_submit: '#submitto, input[type="submit"]'
   account_selector_indicator: 'アカウントを選択する'
   logged_in_indicator: "#page-portfolio"
 
