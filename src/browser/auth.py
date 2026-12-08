@@ -12,6 +12,7 @@ from typing import Any
 
 import structlog
 from playwright.async_api import Page
+from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
 from src.browser.context import BrowserManager
 from src.config import settings
@@ -195,19 +196,22 @@ class AuthManager:
         OTP_CODE_FILE.unlink(missing_ok=True)
 
         # Enter OTP
-        otp_input = self.selectors.get("otp_input", 'input[name="mfid_user[code]"]')
+        otp_input = self.selectors["otp_input"]
         await page.wait_for_selector(otp_input, timeout=5000)
         await page.fill(otp_input, otp_code)
 
-        otp_submit = self.selectors.get("otp_submit", 'input[type="submit"]')
-        await page.click(otp_submit)
-        await page.wait_for_load_state("networkidle")
+        # JS click like the password step: an overlay intercepts real clicks on #submitto
+        await page.evaluate("s => document.querySelector(s).click()", self.selectors["otp_submit"])
 
-        # Check if OTP was accepted
-        if "email_otp" in page.url:
+        # Accepted only once we leave email_otp; a wrong code re-renders the same URL
+        try:
+            await page.wait_for_url(lambda url: "email_otp" not in url, timeout=30000)
+        except PlaywrightTimeoutError:
             body_text = await page.inner_text("body")
             if "誤っています" in body_text:
-                raise AuthenticationError("OTP code was incorrect")
+                raise AuthenticationError("OTP code was incorrect") from None
+            raise AuthenticationError("OTP submitted but still on email_otp") from None
+        await page.wait_for_load_state("networkidle")
 
         logger.info("otp_success", url=page.url)
 
