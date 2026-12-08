@@ -41,8 +41,9 @@ class AuthManager:
     def __init__(self, browser: BrowserManager, selectors: dict[str, Any]) -> None:
         self.browser = browser
         self.selectors = selectors["auth"]
-        self._max_retries = 3
-        self._retry_delays = [5, 15, 45]
+        # One attempt per call: each failed sign-in counts toward MoneyForward's account lock.
+        self._max_retries = 1
+        self._retry_delays: list[int] = []
 
     async def login(self) -> bool:
         """Perform full login flow with retry logic.
