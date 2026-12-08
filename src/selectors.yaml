@@ -3,6 +3,7 @@
 
 auth:
   login_url: "https://id.moneyforward.com/sign_in"
+  me_sign_in_url: "https://moneyforward.com/sign_in"
   email_input: 'input[name="mfid_user[email]"]'
   password_input: 'input[name="mfid_user[password]"]'
   submit_button: '#submitto'

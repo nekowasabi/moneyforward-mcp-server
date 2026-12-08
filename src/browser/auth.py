@@ -63,17 +63,24 @@ class AuthManager:
                     await page.goto(self.selectors["login_url"], wait_until="networkidle")
                     logger.debug("navigated_to_login_page", url=page.url)
 
-                    # Step 1: Enter email
-                    await self._enter_email(page)
+                    # An ID session kept in the browser context skips the sign-in form.
+                    if "sign_in" in page.url:
+                        # Step 1: Enter email
+                        await self._enter_email(page)
 
-                    # Step 2: Enter password
-                    await self._enter_password(page)
+                        # Step 2: Enter password
+                        await self._enter_password(page)
 
-                    # Step 3: Handle email OTP if required
-                    await self._handle_email_otp(page)
+                        # Step 3: Handle email OTP if required
+                        await self._handle_email_otp(page)
 
                     # Step 4: Handle account selector if shown
                     await self._handle_account_selector(page)
+
+                    # Step 5: ID login ends on id.moneyforward.com; enter the ME app via SSO.
+                    if "id.moneyforward.com" in page.url:
+                        await page.goto(self.selectors["me_sign_in_url"], wait_until="networkidle")
+                        await self._handle_account_selector(page)
 
                     # Verify login success
                     is_logged_in = await self.is_logged_in(page)
@@ -227,7 +234,11 @@ class AuthManager:
         # Click the first account (current account)
         try:
             # Look for the account email link
-            account_link = await page.query_selector('a[href*="sign_in"]')
+            # The current account is a submit button in the form that carries mfid_user[email];
+            # a[href*="sign_in"] alone matches "別のアカウントでログイン" and loops back to sign-in.
+            account_link = await page.query_selector('form:has(input[name="mfid_user[email]"]) button')
+            if not account_link:
+                account_link = await page.query_selector('a[href*="sign_in"]')
             if not account_link:
                 # Try clicking the first account option
                 account_link = await page.query_selector('.account-list a, [data-testid="account"]')
