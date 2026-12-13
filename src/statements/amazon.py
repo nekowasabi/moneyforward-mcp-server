@@ -74,10 +74,7 @@ def is_amazon_description(description: str) -> bool:
     t = description.casefold()
     if "web service" in t or "webservice" in t:
         return False
-    for kw in AMAZON_KEYWORDS:
-        if kw.casefold() in t:
-            return True
-    return False
+    return any(kw.casefold() in t for kw in AMAZON_KEYWORDS)
 
 
 def _resolve_columns(header: list[str], column_map: dict[str, tuple[str, ...]]) -> dict[str, int]:
