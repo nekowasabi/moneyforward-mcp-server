@@ -111,9 +111,17 @@ class AuthManager:
         """Check if the current session is still valid."""
         page = await self.browser.new_page()
         try:
-            await page.goto("https://moneyforward.com/bs/portfolio", wait_until="networkidle")
+            # networkidle never settles on MF (ads/analytics keep polling) and times out; the URL is all we check
+            portfolio = "https://moneyforward.com/bs/portfolio"
+            response = await page.goto(portfolio, wait_until="domcontentloaded")
             is_valid = await self.is_logged_in(page)
-            logger.info("session_validity_checked", is_valid=is_valid)
+            logger.info(
+                "session_validity_checked",
+                is_valid=is_valid,
+                status=response.status if response else None,
+                at_portfolio=page.url.split("?")[0] == portfolio,
+                at_sign_in=page.url.startswith("https://id.moneyforward.com/sign_in"),
+            )
             return is_valid
         except Exception as e:
             logger.warning("session_validation_error", error=str(e))
