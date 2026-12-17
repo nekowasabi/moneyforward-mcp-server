@@ -313,6 +313,7 @@ class MoneyForwardScraper:
 
             # Extract total assets
             total_assets_selector = self.selectors["portfolio"]["total_assets"]
+            await page.wait_for_selector(total_assets_selector, timeout=10000)
             total_assets_text = await self._extract_text(page, total_assets_selector)
 
             if not total_assets_text:
@@ -884,7 +885,7 @@ class MoneyForwardScraper:
             await page.close()
 
     async def _navigate_and_wait(self, page: Page, url: str) -> None:
-        """Navigate to URL and wait for network idle.
+        """Navigate to the page without waiting for background polling.
 
         Args:
             page: The page to navigate.
@@ -894,7 +895,7 @@ class MoneyForwardScraper:
             Exception: If navigation fails.
         """
         logger.debug("navigating_to_url", url=url)
-        await page.goto(url, wait_until="networkidle")
+        await page.goto(url, wait_until="load")
         logger.debug("navigation_complete", url=url)
 
     async def _extract_text(self, page: Page, selector: str) -> str | None:

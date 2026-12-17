@@ -87,6 +87,8 @@ class BrowserManager:
                 self._context = await self._playwright.chromium.launch_persistent_context(
                     user_data_dir=settings.browser_context_dir,
                     headless=settings.browser_headless,
+                    # full Chromium in new headless mode: MF drops the session for chrome-headless-shell
+                    channel="chromium",
                     locale="ja-JP",
                     timezone_id="Asia/Tokyo",
                     args=[
