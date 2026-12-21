@@ -104,6 +104,12 @@ class BrowserManager:
                     ),
                 )
 
+                # Ad beacons loaded by the tag manager never complete, so every
+                # "networkidle" wait would time out
+                await self._context.route(
+                    "**://www.googletagmanager.com/**", lambda route: route.abort()
+                )
+
                 logger.info(
                     "browser_initialized_successfully",
                     context_pages=len(self._context.pages),
