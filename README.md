@@ -20,7 +20,7 @@ MCP Client (Claude Code / Claude Desktop / Cursor)
 ┌─────────────────────────────┐
 │     FastMCP Server          │
 │  ┌───────────────────────┐  │
-│  │   MCP Tools (7種)     │  │
+│  │   MCP Tools           │  │
 │  └───────┬───────────────┘  │
 │          │                  │
 │  ┌───────▼───────────────┐  │
@@ -40,6 +40,7 @@ MCP Client (Claude Code / Claude Desktop / Cursor)
 | ツール | 説明 |
 |--------|------|
 | `get_total_assets` | 総資産額・前日比を取得 |
+| `get_holdings` | 個別株（現物）と投資信託の保有銘柄を取得（銘柄名・保有数・取得単価・現在値・評価額・前日比・評価損益・保有金融機関など） |
 | `list_recent_transactions` | 直近の入出金一覧を取得（件数指定可） |
 | `get_budget_status` | 今月の予算状況（カテゴリ別内訳付き）を取得 |
 | `trigger_refresh` | 連携口座の一括更新を実行 |

@@ -37,7 +37,7 @@ src/
 ├── cache/
 │   └── sqlite_cache.py  # SQLite キャッシュ（TTL: 5分）
 └── tools/             # MCP ツール定義
-    ├── assets.py      # get_total_assets
+    ├── assets.py      # get_total_assets, get_holdings
     ├── budget.py      # get_budget_status
     ├── transactions.py # list_recent_transactions
     ├── refresh.py     # trigger_refresh

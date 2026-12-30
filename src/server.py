@@ -183,6 +183,46 @@ async def get_total_assets() -> dict[str, Any]:
     return await get_assets_impl(scraper, cache_manager)
 
 
+# Tool: Get Holdings
+@mcp.tool()
+async def get_holdings() -> dict[str, Any]:
+    """Get individual stock and investment trust holdings from MoneyForward ME.
+
+    Results are cached. Values MoneyForward shows as blank or "-" are null.
+
+    Returns:
+        Dictionary containing:
+            - status: "success" or "error"
+            - data: Holdings (if success)
+                - stocks: List of 株式(現物) holdings (empty if none)
+                - investment_trusts: List of 投資信託 holdings (empty if none)
+                    Each holding has:
+                    - code: Securities code (str, stocks only)
+                    - name: Name (str)
+                    - quantity: Units held (number)
+                    - average_cost: Average acquisition price as displayed (number)
+                    - current_price: Current price, or 基準価額 for trusts (number)
+                    - value_jpy: Valuation in JPY (number)
+                    - daily_change_jpy: Daily change in JPY (number)
+                    - profit_loss_jpy: Unrealized profit/loss in JPY (number)
+                    - profit_loss_percent: Unrealized profit/loss in % (number)
+                    - institution: 保有金融機関 (str)
+                    - acquired_on: Acquisition date as displayed (str)
+                - fetched_at: ISO 8601 timestamp
+            - metadata: Response metadata
+    """
+    from src.tools.assets import get_holdings as get_holdings_impl
+
+    if not scraper or not cache_manager:
+        logger.error("server_not_initialized")
+        return {
+            "status": "error",
+            "error": {"message": "Server not initialized", "type": "INITIALIZATION_ERROR"},
+        }
+
+    return await get_holdings_impl(scraper, cache_manager)
+
+
 # Tool: List Recent Transactions
 @mcp.tool()
 async def list_recent_transactions(count: int = 20) -> dict[str, Any]:

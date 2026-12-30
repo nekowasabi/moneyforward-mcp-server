@@ -1,7 +1,7 @@
-"""MCP tool for retrieving total assets.
+"""MCP tools for retrieving total assets and holdings.
 
-This module provides the get_total_assets tool which retrieves the current
-total assets and daily change from MoneyForward ME with caching support.
+This module provides the get_total_assets and get_holdings tools which read
+the MoneyForward ME portfolio page with caching support.
 """
 
 from typing import Any
@@ -49,5 +49,34 @@ async def get_total_assets(
         logger.error("get_total_assets_failed", error=str(e), exc_info=True)
         return build_error_response(
             message=f"Failed to get total assets: {str(e)}",
+            error_type="SCRAPING_ERROR",
+        )
+
+
+async def get_holdings(
+    scraper: Any,
+    cache_manager: Any,
+) -> dict[str, Any]:
+    """Get individual stock and investment trust holdings.
+
+    Args:
+        scraper: MoneyForwardScraper instance.
+        cache_manager: CacheManager instance.
+
+    Returns:
+        Standardized response containing stocks, investment_trusts and fetched_at.
+    """
+    logger.info("get_holdings_called")
+
+    try:
+        return await cached_tool_call(
+            cache_manager=cache_manager,
+            cache_key="holdings",
+            scrape_fn=scraper.get_holdings,
+        )
+    except Exception as e:
+        logger.error("get_holdings_failed", error=str(e), exc_info=True)
+        return build_error_response(
+            message=f"Failed to get holdings: {str(e)}",
             error_type="SCRAPING_ERROR",
         )
