@@ -22,6 +22,15 @@ portfolio:
     row: "section.bs-summary table tbody tr"
     name: "td:nth-child(1)"
     value: "td:nth-child(2)"
+  # as of 2026-12: columns are matched by header text (HOLDING_COLUMNS in scraper.py)
+  holdings:
+    category_labels: "section.bs-total-assets th"
+    stocks:
+      label: "株式(現物)"
+      table: "#portfolio_det_eq table"
+    investment_trusts:
+      label: "投資信託"
+      table: "#portfolio_det_mf table"
 
 transactions:
   url: "https://moneyforward.com/cf"

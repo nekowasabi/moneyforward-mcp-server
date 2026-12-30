@@ -258,6 +258,63 @@ class ScraperError(Exception):
     pass
 
 
+HOLDING_COLUMNS = {
+    "銘柄コード": "code",
+    "銘柄名": "name",
+    "保有数": "quantity",
+    "平均取得単価": "average_cost",
+    "現在値": "current_price",
+    "基準価額": "current_price",
+    "評価額": "value_jpy",
+    "前日比": "daily_change_jpy",
+    "評価損益": "profit_loss_jpy",
+    "評価損益率": "profit_loss_percent",
+    "保有金融機関": "institution",
+    "取得日": "acquired_on",
+}
+HOLDING_TEXT_FIELDS = {"code", "name", "institution", "acquired_on"}
+
+
+def _parse_holding_number(text: str, field: str) -> int | float | None:
+    """Parse a holdings cell; blank, "-" and unreadable cells become None, never 0."""
+    cleaned = re.sub(r"[,\s円¥￥%％]", "", text)
+    if re.fullmatch(r"[+-]?\d+", cleaned):
+        return int(cleaned)
+    if re.fullmatch(r"[+-]?\d+\.\d+", cleaned):
+        return float(cleaned)
+    if cleaned not in ("", "-"):
+        logger.warning("holding_number_parse_failed", field=field)
+    return None
+
+
+def parse_holdings_html(html: str) -> list[dict[str, Any]]:
+    """Parse one holdings table (stocks or investment trusts), matching columns by header.
+
+    Raises:
+        ScraperError: If the table no longer has the expected columns.
+    """
+    parser = _TableParser()
+    parser.feed(html)
+    header, *rows = parser.rows or [[]]
+    missing = {"銘柄名", "保有数", "評価額"} - set(header)
+    if missing:
+        raise ScraperError(f"Holdings table is missing columns: {sorted(missing)}")
+
+    holdings: list[dict[str, Any]] = []
+    for cells in rows:
+        if len(cells) != len(header):
+            raise ScraperError(f"Holdings row has {len(cells)} cells, expected {len(header)}")
+        holding: dict[str, Any] = {}
+        for title, text in zip(header, cells, strict=True):
+            field = HOLDING_COLUMNS.get(title)
+            if field in HOLDING_TEXT_FIELDS:
+                holding[field] = text or None
+            elif field:
+                holding[field] = _parse_holding_number(text, field)
+        holdings.append(holding)
+    return holdings
+
+
 class MoneyForwardScraper:
     """Scraper for MoneyForward ME data extraction.
 
@@ -350,6 +407,58 @@ class MoneyForwardScraper:
                 exc_info=True,
             )
             raise ScraperError(f"Failed to scrape total assets: {e}") from e
+
+        finally:
+            await page.close()
+
+    async def get_holdings(self) -> dict[str, Any]:
+        """Scrape individual stocks and investment trusts from the portfolio page.
+
+        Returns:
+            Dictionary with "stocks" and "investment_trusts" (lists of holdings,
+            empty when the category is not held) and "fetched_at".
+
+        Raises:
+            ScraperError: If scraping fails.
+        """
+        logger.info("scraping_holdings")
+        await self.auth.ensure_authenticated()
+
+        page = await self.browser.new_page()
+        try:
+            portfolio = self.selectors["portfolio"]
+            config = portfolio["holdings"]
+            await self._navigate_and_wait(page, portfolio["url"])
+            await page.wait_for_selector(portfolio["total_assets"], timeout=10000)
+            labels = [
+                (await el.inner_text()).strip()
+                for el in await page.query_selector_all(config["category_labels"])
+            ]
+            if not labels:
+                raise ScraperError("Asset category list not found")
+
+            result: dict[str, Any] = {}
+            for key in ("stocks", "investment_trusts"):
+                table = await page.query_selector(config[key]["table"])
+                if table:
+                    result[key] = parse_holdings_html(await table.evaluate("el => el.outerHTML"))
+                elif config[key]["label"] in labels:
+                    # Held but not found means the page changed; do not report it as "none"
+                    raise ScraperError(f"Holdings table not found: {key}")
+                else:
+                    result[key] = []
+            result["fetched_at"] = self._get_current_timestamp()
+
+            logger.info(
+                "holdings_scraped_successfully",
+                stocks=len(result["stocks"]),
+                investment_trusts=len(result["investment_trusts"]),
+            )
+            return result
+
+        except Exception as e:
+            logger.error("holdings_scraping_failed", error=str(e), exc_info=True)
+            raise ScraperError(f"Failed to scrape holdings: {e}") from e
 
         finally:
             await page.close()
